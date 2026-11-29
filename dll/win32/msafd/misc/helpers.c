@@ -145,9 +145,8 @@ SockGetTdiName(
 
             /* Return the Helper Pointers */
             *HelperDllData = HelperData;
-            /* We actually cache these ... the can't be freed yet */
-            /*HeapFree(GlobalHeap, 0, Transports);*/
-            /*HeapFree(GlobalHeap, 0, Mapping);*/
+            /* The helper keeps the mapping, but not the transport list */
+            HeapFree(GlobalHeap, 0, Transports);
             return NO_ERROR;
         }
 
@@ -292,6 +291,19 @@ SockLoadTransportList(
     /* Close key and return */
     RegCloseKey(KeyHandle);
     return 0;
+}
+
+VOID
+SockFreeHelpers(VOID)
+{
+    PHELPER_DATA HelperData;
+
+    while (!IsListEmpty(&SockHelpersListHead))
+    {
+        HelperData = CONTAINING_RECORD(RemoveHeadList(&SockHelpersListHead), HELPER_DATA, Helpers);
+        HeapFree(GlobalHeap, 0, HelperData->Mapping);
+        HeapFree(GlobalHeap, 0, HelperData);
+    }
 }
 
 INT

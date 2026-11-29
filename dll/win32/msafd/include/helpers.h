@@ -34,6 +34,8 @@ typedef struct _HELPER_DATA {
     WCHAR                           TransportName[1];
 } HELPER_DATA, *PHELPER_DATA;
 
+VOID SockFreeHelpers(VOID);
+
 int SockLoadHelperDll(
     PWSTR TransportName,
     PWINSOCK_MAPPING Mapping,
