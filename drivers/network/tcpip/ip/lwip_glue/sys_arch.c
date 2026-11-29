@@ -12,7 +12,7 @@ KEVENT TerminationEvent;
 NPAGED_LOOKASIDE_LIST MessageLookasideList;
 NPAGED_LOOKASIDE_LIST QueueEntryLookasideList;
 
-static LARGE_INTEGER StartTime;
+static ULONGLONG StartTime;
 
 typedef struct _thread_t
 {
@@ -24,11 +24,7 @@ typedef struct _thread_t
 
 u32_t sys_now(void)
 {
-    LARGE_INTEGER CurrentTime;
-
-    KeQuerySystemTime(&CurrentTime);
-
-    return (CurrentTime.QuadPart - StartTime.QuadPart) / 10000;
+    return (KeQueryInterruptTime() - StartTime) / 10000;
 }
 
 void
@@ -91,14 +87,15 @@ sys_sem_signal(sys_sem_t* sem)
 u32_t
 sys_arch_sem_wait(sys_sem_t* sem, u32_t timeout)
 {
-    LARGE_INTEGER LargeTimeout, PreWaitTime, PostWaitTime;
+    LARGE_INTEGER LargeTimeout;
+    ULONGLONG PreWaitTime;
     UINT64 TimeDiff;
     NTSTATUS Status;
     PVOID WaitObjects[] = {&sem->Event, &TerminationEvent};
 
     LargeTimeout.QuadPart = Int32x32To64(timeout, -10000);
 
-    KeQuerySystemTime(&PreWaitTime);
+    PreWaitTime = KeQueryInterruptTime();
 
     Status = KeWaitForMultipleObjects(2,
                                       WaitObjects,
@@ -110,8 +107,7 @@ sys_arch_sem_wait(sys_sem_t* sem, u32_t timeout)
                                       NULL);
     if (Status == STATUS_WAIT_0)
     {
-        KeQuerySystemTime(&PostWaitTime);
-        TimeDiff = PostWaitTime.QuadPart - PreWaitTime.QuadPart;
+        TimeDiff = KeQueryInterruptTime() - PreWaitTime;
         TimeDiff /= 10000;
 
         return TimeDiff;
@@ -182,7 +178,8 @@ sys_mbox_post(sys_mbox_t *mbox, void *msg)
 u32_t
 sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 {
-    LARGE_INTEGER LargeTimeout, PreWaitTime, PostWaitTime;
+    LARGE_INTEGER LargeTimeout;
+    ULONGLONG PreWaitTime;
     UINT64 TimeDiff;
     NTSTATUS Status;
     PVOID Message;
@@ -193,7 +190,7 @@ sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
 
     LargeTimeout.QuadPart = Int32x32To64(timeout, -10000);
 
-    KeQuerySystemTime(&PreWaitTime);
+    PreWaitTime = KeQueryInterruptTime();
 
     Status = KeWaitForMultipleObjects(2,
                                       WaitObjects,
@@ -218,8 +215,7 @@ sys_arch_mbox_fetch(sys_mbox_t *mbox, void **msg, u32_t timeout)
         if (msg)
             *msg = Message;
 
-        KeQuerySystemTime(&PostWaitTime);
-        TimeDiff = PostWaitTime.QuadPart - PreWaitTime.QuadPart;
+        TimeDiff = KeQueryInterruptTime() - PreWaitTime;
         TimeDiff /= 10000;
 
         return TimeDiff;
@@ -311,7 +307,7 @@ sys_init(void)
     KeInitializeSpinLock(&ThreadListLock);
     InitializeListHead(&ThreadListHead);
 
-    KeQuerySystemTime(&StartTime);
+    StartTime = KeQueryInterruptTime();
 
     KeInitializeEvent(&TerminationEvent, NotificationEvent, FALSE);
 
