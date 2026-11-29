@@ -833,6 +833,7 @@ Query_Main(LPCWSTR Name,
 
                 if (NULL == *QueryResultSet)
                 {
+                    free(answer);
                     adns_finish(astate);
                     return ERROR_OUTOFMEMORY;
                 }
@@ -844,6 +845,7 @@ Query_Main(LPCWSTR Name,
                 (*QueryResultSet)->Flags.S.CharSet = DnsCharSetUnicode;
                 (*QueryResultSet)->Data.A.IpAddress = answer->rrs.addr->addr.inet.sin_addr.s_addr;
 
+                free(answer);
                 adns_finish(astate);
 
                 (*QueryResultSet)->pName = (LPSTR)xstrsave(Name);
@@ -853,6 +855,7 @@ Query_Main(LPCWSTR Name,
 
             if (NULL == answer || adns_s_prohibitedcname != answer->status || NULL == answer->cname)
             {
+                free(answer);
                 adns_finish(astate);
 
                 if (CurrentName != AnsiName)
@@ -866,6 +869,7 @@ Query_Main(LPCWSTR Name,
                 RtlFreeHeap(RtlGetProcessHeap(), 0, CurrentName);
 
             CurrentName = (LPSTR)xstrsaveA(answer->cname);
+            free(answer);
 
             if (!CurrentName)
             {
